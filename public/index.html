@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Choix des places — Ops/Exp</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0f1117;--s1:#191c27;--s2:#1f2333;--bd:rgba(255,255,255,0.08);--acc:#4f8ef7;--grn:#6dbf6d;--grn-bd:#3a6e3a;--grn-bg:#1e3020;--mut:#6b7280;--txt:#e8eaf0}
+body{background:var(--bg);color:var(--txt);font-family:system-ui,sans-serif;min-height:100vh;display:grid;grid-template-columns:1fr 280px}
+@media(max-width:640px){body{grid-template-columns:1fr}}
+#banner{grid-column:1/-1;padding:16px 28px;background:var(--s1);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:14px}
+#dot{width:10px;height:10px;border-radius:50%;background:var(--acc);flex-shrink:0;animation:pulse 1.5s infinite}
+#dot.done{background:var(--grn);animation:none}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+#banner-name{font-size:22px;font-weight:700;color:var(--acc)}
+#banner-name.done{color:var(--grn)}
+#banner-hint{font-size:12px;color:var(--grn);margin-top:2px}
+#main{padding:24px 28px;overflow-y:auto}
+#room{position:relative;border:2px solid rgba(255,255,255,0.12);display:inline-block;padding:18px 14px 36px 26px;border-radius:4px;min-width:300px}
+.win{position:absolute;left:-10px;width:9px;height:48px;border-radius:3px;background:rgba(79,142,247,0.5);border:1.5px solid var(--acc)}
+.door{position:absolute;bottom:-2px;left:50%;transform:translateX(-50%);text-align:center}
+.door-bar{height:5px;width:64px;background:rgba(255,255,255,0.18);border-radius:2px 2px 0 0}
+.door-lbl{font-size:9px;color:var(--mut);margin-top:2px;white-space:nowrap}
+.aisle{height:14px;border-top:1px dashed rgba(255,255,255,0.07)}
+.ilot-lbl{font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;text-align:center;margin:4px 0 3px;color:var(--acc)}
+.ilot-lbl.locked{color:#4b5563}
+.chair-row{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:2px}
+.chair{width:20px;height:9px;border-radius:5px;border:1.5px solid rgba(79,142,247,0.2);margin:0 auto;transition:.12s}
+.chair.taken{border-color:var(--grn-bd);background:rgba(58,110,58,0.3)}
+.chair.locked{border-color:rgba(255,255,255,0.03);opacity:.2}
+.desk-row{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:2px}
+.desk{border:1.5px solid rgba(255,255,255,0.07);border-radius:4px;padding:6px 8px;background:#1a1f2e;min-height:38px;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:.12s}
+.desk.locked{background:#13161d;border-color:rgba(255,255,255,0.04);opacity:.4}
+.desk.taken{background:var(--grn-bg);border-color:var(--grn-bd)}
+.desk.free{border-color:rgba(79,142,247,0.45);background:rgba(79,142,247,0.07);cursor:pointer}
+.desk.free:hover{background:rgba(79,142,247,0.14);transform:translateY(-1px)}
+.desk-id{font-size:8px;color:#374151}
+.desk-name{font-size:11px;font-weight:700;color:var(--grn);margin-top:1px}
+.desk-status{font-size:10px;margin-top:1px;color:rgba(255,255,255,0.15)}
+.desk.free .desk-status{color:rgba(79,142,247,0.7)}
+#sidebar{background:var(--s1);border-left:1px solid var(--bd);padding:24px 18px;display:flex;flex-direction:column;gap:18px}
+.section-lbl{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:7px}
+select{width:100%;padding:10px 12px;background:var(--s2);border:1px solid var(--bd);border-radius:9px;color:var(--txt);font-size:14px;font-weight:500;outline:none;font-family:inherit}
+select option{background:var(--s2)}
+.order-list{display:flex;flex-direction:column;gap:5px}
+.order-item{display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:7px;background:var(--s2);border:1px solid rgba(255,255,255,0.05);font-size:13px;font-weight:500}
+.order-item.current{background:rgba(79,142,247,0.1);border-color:rgba(79,142,247,0.35);color:var(--acc)}
+.order-item.done{opacity:.45}
+.order-num{font-size:10px;color:var(--mut);min-width:14px}
+.order-item.current .order-num{color:var(--acc)}
+.order-badge{margin-left:auto;font-size:10px;color:var(--grn)}
+.order-arrow{margin-left:auto;font-size:10px;color:var(--acc)}
+.tip{padding:10px 12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:8px;font-size:11px;color:var(--mut);line-height:1.7;margin-top:auto}
+#reset-btn{padding:8px;background:transparent;border:1px solid rgba(255,255,255,0.08);border-radius:7px;color:var(--mut);font-size:12px;cursor:pointer;font-family:inherit}
+#reset-btn:hover{border-color:#e25f5f;color:#e25f5f}
+</style>
+</head>
+<body>
+<div id="banner">
+  <div id="dot"></div>
+  <div>
+    <div><span id="banner-label">C'est au tour de </span><span id="banner-name">…</span></div>
+    <div id="banner-hint" style="display:none"></div>
+  </div>
+</div>
+<div id="main">
+  <div id="room">
+    <div class="win" style="top:48px"></div>
+    <div class="win" style="top:168px"></div>
+    <div class="win" style="top:308px"></div>
+    <div class="win" style="top:430px"></div>
+    <div class="door"><div class="door-bar"></div><div class="door-lbl">Porte entrée</div></div>
+    <div id="ilots"></div>
+  </div>
+</div>
+<div id="sidebar">
+  <div>
+    <div class="section-lbl">Qui es-tu ?</div>
+    <select id="me-select">
+      <option value="">— Mon nom —</option>
+      <option>Sarah</option><option>Julien</option><option>Clémence</option>
+      <option>Pierre</option><option>Rosalie</option><option>Albane</option><option>Laetitia</option>
+    </select>
+  </div>
+  <div>
+    <div class="section-lbl">Ordre de passage</div>
+    <div class="order-list" id="order-list"></div>
+  </div>
+  <div class="tip">Partagez l'URL à l'équipe.<br>Chacun choisit son nom et clique sur sa place.<br>Mise à jour automatique toutes les 2,5s.</div>
+  <button id="reset-btn" onclick="doReset()">↺ Recommencer</button>
+</div>
+<script>
+const TEAM=['Sarah','Julien','Clémence','Pierre','Rosalie','Albane','Laetitia'];
+const ILOTS=[
+  {id:'corporate',label:'Corporate',locked:true},
+  {id:'marketing',label:'Marketing',locked:true},
+  {id:'ops1',label:'Ops / Exp',locked:false},
+  {id:'ops2',label:'Ops / Exp',locked:false},
+];
+let state={picks:{},currentIndex:0,currentPicker:null,team:TEAM};
+let me='';
+document.getElementById('me-select').addEventListener('change',e=>{me=e.target.value;render();});
+async function fetchState(){const r=await fetch('/api/state');state=await r.json();render();}
+async function pick(deskId){
+  if(!me||me!==state.currentPicker||state.picks[deskId])return;
+  const r=await fetch('/api/pick',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:me,deskId})});
+  if(r.ok)fetchState();
+}
+async function doReset(){if(!confirm('Recommencer ?'))return;await fetch('/api/reset',{method:'POST'});fetchState();}
+function render(){
+  const cp=state.currentPicker;
+  const isMyTurn=me&&me===cp;
+  const dot=document.getElementById('dot');
+  const bn=document.getElementById('banner-name');
+  const bh=document.getElementById('banner-hint');
+  if(cp){
+    dot.className='';dot.style.animation='pulse 1.5s infinite';
+    document.getElementById('banner-label').style.display='';
+    bn.textContent=cp;bn.className='';
+    bh.style.display=isMyTurn?'':'none';
+    bh.textContent='Clique sur un bureau libre dans Ops / Exp ↓';
+  }else{
+    dot.className='done';
+    document.getElementById('banner-label').style.display='none';
+    bn.textContent='✓ Tout le monde a choisi !';bn.className='done';
+    bh.style.display='none';
+  }
+  const ol=document.getElementById('order-list');
+  ol.innerHTML='';
+  TEAM.forEach((name,i)=>{
+    const done=i<state.currentIndex;
+    const current=i===state.currentIndex;
+    const chosen=Object.keys(state.picks).find(k=>state.picks[k]===name);
+    const el=document.createElement('div');
+    el.className='order-item'+(current?' current':'')+(done?' done':'');
+    el.innerHTML=`<span class="order-num">${i+1}</span><span>${name}</span>`
+      +(chosen?'<span class="order-badge">✓</span>':current?'<span class="order-arrow">→</span>':'');
+    ol.appendChild(el);
+  });
+  const container=document.getElementById('ilots');
+  container.innerHTML='';
+  ILOTS.forEach((il,ili)=>{
+    if(ili>0){const a=document.createElement('div');a.className='aisle';container.appendChild(a);}
+    const lbl=document.createElement('div');
+    lbl.className='ilot-lbl'+(il.locked?' locked':'');
+    lbl.textContent=il.label+(il.locked?' — déjà attribué':'');
+    container.appendChild(lbl);
+    [[0,'top'],[null,'mid'],[1,'bot']].forEach(([row])=>{
+      const cr=document.createElement('div');cr.className='chair-row';
+      [0,1].forEach(col=>{
+        const taken=row!==null&&!!state.picks[`${il.id}-${row}-${col}`];
+        const cell=document.createElement('div');
+        const c=document.createElement('div');
+        c.className='chair'+(il.locked?' locked':taken?' taken':'');
+        cell.appendChild(c);cr.appendChild(cell);
+      });
+      container.appendChild(cr);
+      if(row!==null){
+        const dr=document.createElement('div');dr.className='desk-row';
+        [0,1].forEach(col=>{
+          const deskId=`${il.id}-${row}-${col}`;
+          const occupant=state.picks[deskId];
+          const clickable=!il.locked&&isMyTurn&&!occupant;
+          const d=document.createElement('div');
+          d.className='desk'+(il.locked?' locked':occupant?' taken':clickable?' free':'');
+          d.innerHTML=`<div class="desk-id">${deskId.replace(/-/g,' ')}</div>`
+            +(occupant?`<div class="desk-name">${occupant}</div>`
+              :`<div class="desk-status">${il.locked?'—':clickable?'choisir':'libre'}</div>`);
+          if(clickable)d.onclick=()=>pick(deskId);
+          dr.appendChild(d);
+        });
+        container.appendChild(dr);
+      }
+    });
+  });
+}
+fetchState();
+setInterval(fetchState,2500);
+</script>
+</body>
+</html>
