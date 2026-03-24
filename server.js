@@ -17,5 +17,16 @@ app.post('/api/pick', (req, res) => {
   res.json({ ok: true });
 });
 
+app.post('/api/unpick', (req, res) => {
+  const { deskId } = req.body;
+  const name = state.picks[deskId];
+  if (!name) return res.status(400).json({ error: 'Pas occupé' });
+  delete state.picks[deskId];
+  // Recule l'index pour redonner le tour à cette personne
+  const idx = TEAM.indexOf(name);
+  if (idx !== -1 && idx < state.currentIndex) state.currentIndex--;
+  res.json({ ok: true });
+});
+
 app.post('/api/reset', (req, res) => { state = { picks: {}, currentIndex: 0 }; res.json({ ok: true }); });
 app.listen(process.env.PORT || 3000, () => console.log('ok'));

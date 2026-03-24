@@ -35,6 +35,9 @@ body{background:var(--bg);color:var(--txt);font-family:system-ui,sans-serif;min-
 .desk.taken{background:var(--grn-bg);border-color:var(--grn-bd)}
 .desk.free{border-color:rgba(79,142,247,0.45);background:rgba(79,142,247,0.07);cursor:pointer}
 .desk.free:hover{background:rgba(79,142,247,0.14);transform:translateY(-1px)}
+.desk-del{position:absolute;top:2px;right:4px;background:none;border:none;color:rgba(255,255,255,0.25);font-size:12px;cursor:pointer;padding:0 3px;line-height:1}
+.desk-del:hover{color:#e25f5f}
+.desk{position:relative}
 .desk-id{font-size:8px;color:#374151}
 .desk-name{font-size:11px;font-weight:700;color:var(--grn);margin-top:1px}
 .desk-status{font-size:10px;margin-top:1px;color:rgba(255,255,255,0.15)}
@@ -107,6 +110,11 @@ async function pick(deskId){
   const r=await fetch('/api/pick',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:me,deskId})});
   if(r.ok)fetchState();
 }
+async function unpick(deskId){
+  if(!confirm('Supprimer ce choix ?'))return;
+  const r=await fetch('/api/unpick',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({deskId})});
+  if(r.ok)fetchState();
+}
 async function doReset(){if(!confirm('Recommencer ?'))return;await fetch('/api/reset',{method:'POST'});fetchState();}
 function render(){
   const cp=state.currentPicker;
@@ -165,7 +173,7 @@ function render(){
           const d=document.createElement('div');
           d.className='desk'+(il.locked?' locked':occupant?' taken':clickable?' free':'');
           d.innerHTML=`<div class="desk-id">${deskId.replace(/-/g,' ')}</div>`
-            +(occupant?`<div class="desk-name">${occupant}</div>`
+            +(occupant?`<button class="desk-del" onclick="event.stopPropagation();unpick('${deskId}')">×</button><div class="desk-name">${occupant}</div>`
               :`<div class="desk-status">${il.locked?'—':clickable?'choisir':'libre'}</div>`);
           if(clickable)d.onclick=()=>pick(deskId);
           dr.appendChild(d);
